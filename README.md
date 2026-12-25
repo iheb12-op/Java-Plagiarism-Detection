@@ -179,6 +179,4 @@ java -cp out VerifierSimple
 
 The repository includes the main PDF report at the root and supplementary LaTeX/PDF documentation in `docs/`.
 
-## AI Assistance
 
-This project was developed with assistance from **Claude (Anthropic)** for code generation, test-corpus generation, documentation, and supporting materials. The full declaration is included in the project report.
