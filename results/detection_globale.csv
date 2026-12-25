@@ -1,0 +1,5 @@
+methode,vrais_positifs,faux_negatifs,faux_positifs,vrais_negatifs,taux_detection_pct,taux_faux_positifs_pct,precision_pct,exactitude_pct,temps_moyen_ms
+Levenshtein,16,14,0,25,53.33,0.00,100.00,74.55,2.1868
+Rabin-Karp,25,5,0,25,83.33,0.00,100.00,90.91,0.1230
+KMP (phrases),20,10,0,25,66.67,0.00,100.00,81.82,0.1213
+Combine,25,5,0,25,83.33,0.00,100.00,90.91,2.3099

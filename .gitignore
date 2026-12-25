@@ -1,0 +1,12 @@
+# Fichiers compilés
+out/
+*.class
+
+# Fichiers d'éditeur
+.vscode/
+.idea/
+*.iml
+
+# Fichiers système
+.DS_Store
+Thumbs.db

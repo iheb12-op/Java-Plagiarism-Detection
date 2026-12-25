@@ -1,0 +1,33 @@
+type,plagiat,nb_paires,methode,nb_declarees_plagiat,taux_pct,score_moyen_pct
+copie,1,5,Levenshtein,5,100.00,100.00
+copie,1,5,Rabin-Karp,5,100.00,100.00
+copie,1,5,KMP (phrases),5,100.00,98.28
+copie,1,5,Combine,5,100.00,0.00
+ajout,1,5,Levenshtein,5,100.00,78.51
+ajout,1,5,Rabin-Karp,5,100.00,78.59
+ajout,1,5,KMP (phrases),5,100.00,77.16
+ajout,1,5,Combine,5,100.00,0.00
+partielle,1,5,Levenshtein,3,60.00,61.22
+partielle,1,5,Rabin-Karp,5,100.00,53.90
+partielle,1,5,KMP (phrases),5,100.00,52.25
+partielle,1,5,Combine,5,100.00,0.00
+reordonne,1,5,Levenshtein,1,20.00,41.89
+reordonne,1,5,Rabin-Karp,5,100.00,100.00
+reordonne,1,5,KMP (phrases),5,100.00,98.28
+reordonne,1,5,Combine,5,100.00,0.00
+synonymes,1,5,Levenshtein,2,40.00,60.88
+synonymes,1,5,Rabin-Karp,5,100.00,25.42
+synonymes,1,5,KMP (phrases),0,0.00,0.00
+synonymes,1,5,Combine,5,100.00,0.00
+reformulation,1,5,Levenshtein,0,0.00,32.87
+reformulation,1,5,Rabin-Karp,0,0.00,6.14
+reformulation,1,5,KMP (phrases),0,0.00,0.00
+reformulation,1,5,Combine,0,0.00,0.00
+independant_meme_sujet,0,5,Levenshtein,0,0.00,28.16
+independant_meme_sujet,0,5,Rabin-Karp,0,0.00,0.00
+independant_meme_sujet,0,5,KMP (phrases),0,0.00,0.00
+independant_meme_sujet,0,5,Combine,0,0.00,0.00
+sujet_different,0,20,Levenshtein,0,0.00,25.65
+sujet_different,0,20,Rabin-Karp,0,0.00,0.00
+sujet_different,0,20,KMP (phrases),0,0.00,0.00
+sujet_different,0,20,Combine,0,0.00,0.00

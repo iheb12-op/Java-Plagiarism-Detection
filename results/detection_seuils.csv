@@ -1,0 +1,61 @@
+methode,seuil_pct,taux_detection_pct,taux_faux_positifs_pct
+Levenshtein,5,100.00,100.00
+Levenshtein,10,100.00,100.00
+Levenshtein,15,100.00,100.00
+Levenshtein,20,100.00,100.00
+Levenshtein,25,96.67,60.00
+Levenshtein,30,90.00,0.00
+Levenshtein,35,86.67,0.00
+Levenshtein,40,76.67,0.00
+Levenshtein,45,70.00,0.00
+Levenshtein,50,70.00,0.00
+Levenshtein,55,70.00,0.00
+Levenshtein,60,53.33,0.00
+Levenshtein,65,33.33,0.00
+Levenshtein,70,33.33,0.00
+Levenshtein,75,33.33,0.00
+Levenshtein,80,16.67,0.00
+Levenshtein,85,16.67,0.00
+Levenshtein,90,16.67,0.00
+Levenshtein,95,16.67,0.00
+Levenshtein,100,16.67,0.00
+Rabin-Karp,5,96.67,0.00
+Rabin-Karp,10,83.33,0.00
+Rabin-Karp,15,83.33,0.00
+Rabin-Karp,20,83.33,0.00
+Rabin-Karp,25,76.67,0.00
+Rabin-Karp,30,66.67,0.00
+Rabin-Karp,35,66.67,0.00
+Rabin-Karp,40,66.67,0.00
+Rabin-Karp,45,66.67,0.00
+Rabin-Karp,50,60.00,0.00
+Rabin-Karp,55,53.33,0.00
+Rabin-Karp,60,53.33,0.00
+Rabin-Karp,65,50.00,0.00
+Rabin-Karp,70,50.00,0.00
+Rabin-Karp,75,50.00,0.00
+Rabin-Karp,80,33.33,0.00
+Rabin-Karp,85,33.33,0.00
+Rabin-Karp,90,33.33,0.00
+Rabin-Karp,95,33.33,0.00
+Rabin-Karp,100,33.33,0.00
+KMP (phrases),5,66.67,0.00
+KMP (phrases),10,66.67,0.00
+KMP (phrases),15,66.67,0.00
+KMP (phrases),20,66.67,0.00
+KMP (phrases),25,66.67,0.00
+KMP (phrases),30,66.67,0.00
+KMP (phrases),35,66.67,0.00
+KMP (phrases),40,66.67,0.00
+KMP (phrases),45,66.67,0.00
+KMP (phrases),50,60.00,0.00
+KMP (phrases),55,53.33,0.00
+KMP (phrases),60,50.00,0.00
+KMP (phrases),65,50.00,0.00
+KMP (phrases),70,50.00,0.00
+KMP (phrases),75,50.00,0.00
+KMP (phrases),80,33.33,0.00
+KMP (phrases),85,33.33,0.00
+KMP (phrases),90,33.33,0.00
+KMP (phrases),95,33.33,0.00
+KMP (phrases),100,0.00,0.00

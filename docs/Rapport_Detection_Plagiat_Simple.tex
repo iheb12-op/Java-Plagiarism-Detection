@@ -1,0 +1,326 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.0cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,fancyvrb,xcolor,enumitem,caption,float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\graphicspath{{../results/}}
+\captionsetup{labelsep=endash,font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\parskip}{0.38em}
+\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Détection de plagiat}
+\rhead{Rapport --- Algorithmique avancée}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fvset{fontsize=\footnotesize,frame=single,framesep=2mm,xleftmargin=1mm,xrightmargin=1mm}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large École Nationale d'Ingénieurs de Sousse (ENISo)\par}
+\vspace{0.3cm}
+{\large Année universitaire 2026--2027\par}
+\vspace{2.6cm}
+{\Huge\bfseries Détection de plagiat\par}
+\vspace{0.7cm}
+{\Large Distance d'édition, algorithme de Rabin--Karp\\ et KMP (bonus)\par}
+\vspace{1.1cm}
+{\large Sujet 3 --- Algorithmique avancée\par}
+\vspace{2.8cm}
+\begin{tabular}{rl}
+\textbf{Étudiant :} & Iheb Abbes \\
+\textbf{Établissement :} & ENISo --- Sousse \\
+\textbf{Travail :} & Individuel \\
+\textbf{Langage :} & Java (interface graphique Swing) \\
+\end{tabular}
+\vfill
+{\large 20 décembre 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Le plagiat, c'est copier le texte d'un autre sans le dire. Pour le détecter avec un programme, il faut répondre à deux questions simples :
+\begin{enumerate}
+\item \textbf{À quel point} les deux textes se ressemblent-ils ? (un pourcentage global)
+\item \textbf{Quels morceaux} sont exactement les mêmes, et où ? (des passages avec leurs positions)
+\end{enumerate}
+Ce projet répond à ces deux questions avec une application Java (interface Swing). Il utilise deux algorithmes programmés à la main, sans bibliothèque : la \textbf{distance d'édition de Levenshtein}, qui donne le pourcentage de ressemblance, et l'algorithme de \textbf{Rabin--Karp}, qui retrouve les passages copiés. L'algorithme \textbf{KMP} est ajouté en bonus. Nous comparons ensuite les trois méthodes : combien de temps elles prennent, et combien de plagiats elles détectent sur un petit corpus de plagiats faits exprès.
+
+\section{Description du problème et modélisation}
+On a deux textes : le texte \textbf{original} $O$ (longueur $n$ caractères) et le texte \textbf{suspect} $S$ (longueur $m$ caractères). Avant de comparer, on met tout en minuscules et on uniformise les espaces. On calcule alors deux mesures.
+\begin{itemize}
+\item \textbf{La similarité (Levenshtein).} On compte combien de lettres il faut ajouter, supprimer ou remplacer pour transformer $O$ en $S$ : c'est la \emph{distance d'édition} $d$. Plus $d$ est petite, plus les textes se ressemblent. On la transforme en pourcentage :
+\[
+\mathrm{sim}(O,S)=\left(1-\frac{d}{\max(n,m)}\right)\times 100 .
+\]
+La distance $d$ ne dépasse jamais $\max(n,m)$, donc $\mathrm{sim}$ est toujours entre $0$ et $100$ ; $100~\%$ veut dire textes identiques.
+\item \textbf{Les passages communs (Rabin--Karp).} Un passage commun est un morceau d'au moins $k=20$ caractères qui apparaît à l'identique dans $O$ et dans $S$ (on garde le plus long possible). La \emph{couverture} est le pourcentage du texte suspect qui fait partie d'un passage commun.
+\end{itemize}
+Les deux mesures se complètent : la similarité est une vue globale (elle tolère les petites modifications), la couverture est une vue précise (elle montre où sont les copies exactes). Un pourcentage seul n'est jamais une preuve de plagiat.
+
+\textbf{Comment savoir si un détecteur est bon ?} Chaque méthode donne un \emph{score} en \% et déclare <<~plagiat~>> si le score dépasse un \emph{seuil}. On teste sur des paires dont on connaît la réponse. Quatre cas existent : plagiat détecté (VP), plagiat raté (FN), innocent accusé à tort (FP), innocent bien reconnu (VN). On calcule le \emph{taux de détection} = VP\,/\,(VP+FN) et le \emph{taux de faux positifs} = FP\,/\,(FP+VN). Les seuils sont choisis avant l'évaluation : 60~\% de similarité pour Levenshtein, 20~\% de couverture pour Rabin--Karp et KMP.
+
+\section{Algorithme 1 : distance d'édition de Levenshtein}
+\subsection{Principe}
+Exemple : pour passer de \og kitten \fg{} à \og sitting \fg{}, il faut 3 opérations : remplacer \emph{k} par \emph{s}, remplacer \emph{e} par \emph{i}, ajouter \emph{g}. La distance est donc $3$.
+
+Pour la calculer pour de longs textes, on remplit un \textbf{tableau} $D$ : la case $D[i][j]$ contient la distance entre les $i$ premières lettres de $O$ et les $j$ premières lettres de $S$. La réponse est dans la dernière case $D[n][m]$. Les règles sont :
+\begin{itemize}
+\item première colonne : $D[i][0]=i$ (supprimer $i$ lettres) ; première ligne : $D[0][j]=j$ (ajouter $j$ lettres) ;
+\item autres cases : si les deux dernières lettres sont égales, on recopie la case en diagonale ; sinon on prend $1$ + le plus petit de ses trois voisins :
+\end{itemize}
+\[
+D[i][j]=\min\begin{cases}
+D[i-1][j-1]+c, & \text{(remplacer ou garder)}\\
+D[i-1][j]+1, & \text{(supprimer)}\\
+D[i][j-1]+1, & \text{(ajouter)}
+\end{cases}
+\qquad c=0\text{ si les lettres sont égales, }1\text{ sinon.}
+\]
+
+\subsection{Pseudo-code}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{Verbatim}
+DISTANCE_EDITION(O, S):
+  D[i][0] = i  et  D[0][j] = j
+  pour i de 1 a n:
+    pour j de 1 a m:
+      cout = 0 si O[i] = S[j], sinon 1
+      D[i][j] = min(D[i-1][j-1] + cout,
+                    D[i-1][j] + 1,
+                    D[i][j-1] + 1)
+  retourner D[n][m]
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Implémentation et correction}
+Dans le code (\code{EditDistance.calculer}), on ne garde que \textbf{deux lignes} du tableau, car chaque ligne n'a besoin que de la précédente. Une version avec le tableau complet (\code{calculerAvecMatrice}, et \code{LevenshteinSimple} dans le dossier \code{simple/}) sert de référence pour les tests.
+
+\textbf{Pourquoi le résultat est juste ?} Pour transformer les $i$ premières lettres de $O$ en les $j$ premières de $S$, la \emph{dernière étape} est forcément l'une de ces trois : (a) on garde ou on remplace la dernière lettre ; (b) on supprime la dernière lettre de $O$ ; (c) on ajoute la dernière lettre de $S$. Après cette étape, il reste un problème plus petit qu'il faut résoudre avec le moins d'opérations possible (sinon on pourrait améliorer toute la transformation). La meilleure réponse est donc le \emph{minimum} des trois cas : c'est exactement la formule. Comme on remplit le tableau dans l'ordre, chaque case s'appuie sur des cases déjà justes : par récurrence, toutes les cases sont justes. Les tests le confirment : \og kitten \fg{} $\to$ \og sitting \fg{} donne bien 3, et la version à deux lignes donne le même résultat que le tableau complet sur 200 paires aléatoires.
+
+\subsection{Complexité}
+Le tableau a $n\times m$ cases et chaque case demande quelques opérations : le temps est proportionnel à $n\times m$, noté $\Theta(nm)$, \emph{dans tous les cas}. Pour deux textes de 20\,000 caractères, cela fait 400 millions de cases ; si l'on double la taille des textes, le temps est multiplié par 4. Avec deux lignes seulement, la mémoire est $O(\min(n,m))$, contre $O(nm)$ avec le tableau complet.
+
+\section{Algorithme 2 : Rabin--Karp}
+\subsection{Principe du hachage glissant}
+Comparer deux morceaux de 20 lettres lettre par lettre est lent. L'idée de Rabin--Karp : donner à chaque morceau un \textbf{numéro} (son \emph{hash}, comme une empreinte digitale) et comparer les numéros. Deux morceaux identiques ont toujours le même numéro ; si les numéros sont différents, on sait tout de suite que les morceaux sont différents.
+
+Le numéro d'un morceau de $k$ lettres se calcule comme un nombre écrit en base $B$ : $H=(c_1B^{k-1}+c_2B^{k-2}+\dots+c_k)\bmod M$, avec $B=256$ et $M=1\,000\,000\,007$ (le \og mod $M$ \fg{} garde les nombres petits).
+
+\textbf{Le hash \og glissant \fg{}.} Quand la fenêtre avance d'une lettre, on ne recalcule pas tout : on enlève la lettre qui sort et on ajoute celle qui entre. Exemple avec des chiffres (base 10) : dans \og 12345 \fg{}, la fenêtre de 3 chiffres passe de $123$ à $234$ ainsi : $(123-1\times100)\times10+4=234$. Dans le programme : $H_{\text{nouveau}}=\bigl((H-c_{\text{sortant}}\,B^{k-1})\,B+c_{\text{entrant}}\bigr)\bmod M$, calculé en un temps constant.
+
+\textbf{Les collisions.} Deux morceaux \emph{différents} peuvent parfois avoir le même numéro : c'est une \emph{collision}. Donc, quand deux numéros sont égaux, on \textbf{vérifie les vraies lettres} avant de dire que les morceaux sont identiques.
+
+\subsection{Détection et fusion des passages}
+La méthode \code{RabinKarp.trouverPassagesCommuns} range d'abord les numéros de tous les morceaux de $O$ dans une table (numéro $\to$ positions). Puis elle fait glisser une fenêtre sur $S$ : si le numéro existe dans la table, elle vérifie les lettres. Les morceaux qui se suivent (même décalage $j-i$) sont ensuite regroupés en un seul passage le plus long possible.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{Verbatim}
+PASSAGES_COMMUNS(O, S, k):
+  T = table vide (hash -> positions dans O)
+  pour chaque fenetre O[j..j+k-1]: T[hash].ajouter(j)
+  pour chaque fenetre S[i..i+k-1] (hash glissant):
+    pour chaque j dans T[hash]:
+      si O[j..j+k-1] = S[i..i+k-1]:      // verification
+        prolonger le passage de diagonale j-i, sinon en creer un
+      sinon: collisions = collisions + 1
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Correction}
+Deux choses à justifier. \textbf{(1) On ne rate aucun passage :} deux morceaux identiques ont le même numéro, donc ils sont toujours examinés. \textbf{(2) On ne se trompe jamais :} un morceau n'est accepté qu'après avoir comparé les lettres une à une ; une collision fait seulement perdre un peu de temps, elle ne donne pas de faux résultat. Enfin, deux morceaux qui se suivent se chevauchent sur $k-1$ lettres : leur réunion est un passage plus long d'une lettre, d'où le regroupement. Les tests le confirment : avec un tout petit modulo $M=7$ (491 collisions provoquées exprès), les résultats restent identiques à ceux de \code{indexOf} sur 200 cas aléatoires.
+
+\subsection{Complexité}
+Grâce au hash glissant, calculer tous les numéros coûte $O(n+m)$. En moyenne, les collisions sont très rares (environ une chance sur $M$) et le temps reste proche de $O(n+m)$ (plus le coût de vérifier les vrais passages). Dans le \emph{pire cas} (textes très répétitifs comme \og aaaa\ldots a \fg{}), presque tous les morceaux sont candidats et le temps peut monter à $O(nm)$. La mémoire est $O(n)$ pour la table des numéros de l'original.
+
+\section{Bonus : algorithme de Knuth--Morris--Pratt (KMP)}
+\subsection{Principe}
+KMP cherche un motif $P$ (longueur $m$) dans un texte $T$ (longueur $n$) \textbf{sans jamais reculer dans le texte}. Quand une comparaison échoue après avoir reconnu $q$ lettres du motif, on ne repart pas de zéro : une table $\pi$, calculée à l'avance sur le motif, dit combien de lettres sont déjà bonnes. $\pi[i]$ est la longueur du plus long début du motif qui est aussi une fin de $P[1..i]$. Exemple : pour \og abacaba \fg{}, $\pi=[0,0,1,0,1,2,3]$.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{Verbatim}
+TABLE(P):  pi[1] = 0 ; k = 0
+  pour i de 2 a m:
+    tant que k > 0 et P[i] != P[k+1]: k = pi[k]
+    si P[i] = P[k+1]: k = k + 1
+    pi[i] = k
+KMP(T, P):  pi = TABLE(P) ; q = 0
+  pour i de 1 a n:
+    tant que q > 0 et T[i] != P[q+1]: q = pi[q]
+    si T[i] = P[q+1]: q = q + 1
+    si q = m: occurrence en i-m+1 ; q = pi[q]
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Correction et complexité}
+\textbf{Idée de la preuve.} Après avoir lu $T[i]$, la variable $q$ est la longueur du plus long début de $P$ qui est aussi une fin du texte lu. Si ce début ne se prolonge pas avec la lettre suivante, les débuts plus courts possibles sont exactement $\pi[q]$, $\pi[\pi[q]]$, \dots{} : la boucle les essaie dans le bon ordre. Aucune occurrence n'est donc ratée, et on en signale une exactement quand $q=m$. \textbf{Complexité.} $q$ augmente d'au plus 1 par lettre lue, et chaque recul le diminue : il y a donc au plus $n$ reculs au total. La recherche coûte $O(n)$, la table $O(m)$ : $O(n+m)$ \emph{dans tous les cas}, avec une mémoire $O(m)$. Dans le projet, KMP sert à comparer la recherche d'un motif avec Rabin--Karp, et de troisième détecteur (chaque phrase du suspect est cherchée dans l'original).
+
+\section{Méthodologie expérimentale}
+\subsection{Mesures de performance}
+Le programme \code{Benchmark.java} fabrique des textes de 100, 500, 1\,000, 5\,000, 10\,000 et 20\,000 caractères, avec un vocabulaire de 60 mots et des graines fixes (on retrouve les mêmes textes à chaque exécution). Trois scénarios par taille :
+\begin{enumerate}
+\item \emph{copie} : le texte suspect est identique à l'original ;
+\item \emph{modifié} : environ 20~\% des mots sont remplacés ;
+\item \emph{sans rapport} : un autre texte généré avec une autre graine.
+\end{enumerate}
+Pour chaque mesure : une exécution à blanc pour \og chauffer \fg{} la machine Java, puis 5 répétitions chronométrées avec \code{System.nanoTime()} ; on garde la médiane. Les mesures ont été faites avec OpenJDK~21 sous Linux ; les temps exacts changent d'un ordinateur à l'autre, donc ce sont surtout les \emph{proportions} qui comptent.
+
+\subsection{Corpus de plagiats volontaires}
+Le dossier \code{tests/corpus/} contient 5 textes originaux (programmation dynamique, TCP, chiffrement, mémoire cache, ordonnancement) et 5 textes indépendants sur les mêmes sujets. À partir de chaque original, le script \code{generer\_corpus.py} fabrique 6 plagiats : \emph{copie exacte}, \emph{copie + phrases ajoutées}, \emph{copie partielle} (une phrase sur deux), \emph{phrases réordonnées}, \emph{synonymes} (environ 37~\% des mots remplacés) et \emph{reformulation lourde} (synonymes, un mot sur quatre supprimé, phrases mélangées). Cela fait 30 plagiats. Les 25 paires non plagiées sont les 5 couples original\,/\,texte indépendant et les 20 couples d'originaux de sujets différents. La bonne réponse de chaque paire est dans \code{verite\_terrain.csv}. Le programme \code{EvaluationCorpus} calcule les trois scores, les décisions, les taux et les temps ; \code{BenchmarkMotif} compare KMP et Rabin--Karp pour chercher un motif (texte aléatoire, puis pire cas \og aaaa\ldots a \fg{}).
+
+\section{Résultats expérimentaux}
+Le benchmark a produit 18 mesures (six tailles, trois scénarios) et l'évaluation du corpus 55 paires.
+
+\subsection{Évolution des temps d'exécution}
+\begin{table}[H]
+\centering\small
+\caption{Mesures du scénario \og modifié \fg{}}
+\begin{tabular}{rrrrrr}
+\toprule
+Taille $O$ & Taille $S$ & Distance & Similarité & Levenshtein (ms) & Rabin--Karp (ms) \\
+\midrule
+100 & 100 & 19 & 81,00~\% & 0,290 & 0,166 \\
+500 & 493 & 87 & 82,60~\% & 1,194 & 0,488 \\
+1\,000 & 983 & 149 & 85,10~\% & 3,830 & 0,443 \\
+5\,000 & 4\,939 & 855 & 82,90~\% & 126,30 & 0,730 \\
+10\,000 & 9\,972 & 1\,610 & 83,90~\% & 447,05 & 2,102 \\
+20\,000 & 19\,970 & 3\,232 & 83,84~\% & 1\,895,8 & 4,907 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\textwidth]{graphe_temps.png}
+\caption{Temps d'exécution selon la taille --- scénario \og modifié \fg{} (échelle logarithmique)}
+\end{figure}
+
+\subsection{Résultats à 20\,000 caractères}
+\begin{table}[H]
+\centering\small
+\caption{Comparaison des trois scénarios à 20\,000 caractères}
+\begin{tabular}{lrrrrrr}
+\toprule
+Scénario & Distance & Similarité & Temps ED (ms) & Temps RK (ms) & Passages & Couverture RK \\
+\midrule
+Copie & 0 & 100,00~\% & 2\,131,7 & 6,047 & 355 & 100,00~\% \\
+Modifié & 3\,232 & 83,84~\% & 1\,895,8 & 4,907 & 636 & 80,96~\% \\
+Sans rapport & 14\,064 & 29,68~\% & 1\,959,2 & 2,667 & 357 & 26,78~\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les collisions mesurées avec le modulo principal sont nulles dans les 18 configurations.
+
+\subsection{Taux de détection sur le corpus de plagiats volontaires}
+\begin{table}[H]
+\centering\small
+\caption{Résultats globaux (55 paires : 30 plagiats, 25 non plagiés)}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Méthode (seuil) & VP & FN & FP & VN & Détection & Précision & Exactitude & Temps/paire \\
+\midrule
+Levenshtein ($\geq 60$~\%) & 16 & 14 & 0 & 25 & 53,3~\% & 100,0~\% & 74,5~\% & 2,19~ms \\
+Rabin--Karp ($\geq 20$~\%) & 25 & 5 & 0 & 25 & 83,3~\% & 100,0~\% & 90,9~\% & 0,12~ms \\
+KMP phrases ($\geq 20$~\%) & 20 & 10 & 0 & 25 & 66,7~\% & 100,0~\% & 81,8~\% & 0,12~ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{Paires déclarées \og plagiat \fg{} par type (pour les non plagiés : faux positifs)}
+\begin{tabular}{lccc}
+\toprule
+Type de paire & Levenshtein & Rabin--Karp & KMP (phrases) \\
+\midrule
+Copie exacte & 5\,/\,5 & 5\,/\,5 & 5\,/\,5 \\
+Copie + phrases ajoutées & 5\,/\,5 & 5\,/\,5 & 5\,/\,5 \\
+Copie partielle (1 phrase sur 2) & 3\,/\,5 & 5\,/\,5 & 5\,/\,5 \\
+Phrases réordonnées & 1\,/\,5 & 5\,/\,5 & 5\,/\,5 \\
+Synonymes ($\approx 37$~\% des mots) & 2\,/\,5 & 5\,/\,5 & 0\,/\,5 \\
+Reformulation lourde & 0\,/\,5 & 0\,/\,5 & 0\,/\,5 \\
+Non plagiat : même sujet, texte indépendant & 0\,/\,5 & 0\,/\,5 & 0\,/\,5 \\
+Non plagiat : sujets différents & 0\,/\,20 & 0\,/\,20 & 0\,/\,20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.58\textwidth]{graphe_detection_types.png}
+\caption{Taux de détection par type de plagiat et par méthode}
+\end{figure}
+Influence de la taille de fenêtre $k$ de Rabin--Karp (seuil de couverture 20~\%) : $k=8$ et $k=10$ donnent 100,0~\% de détection, $k=20$ (valeur choisie avant l'évaluation) 83,3~\%, $k=30$ 66,7~\% et $k=40$ 66,7~\%, sans faux positif dans tous les cas.
+
+\subsection{Bonus KMP : recherche d'un motif}
+\begin{table}[H]
+\centering\small
+\caption{KMP et Rabin--Karp pour la recherche d'un motif (extrait de \code{recherche\_motif.csv})}
+\begin{tabular}{lrrrrrr}
+\toprule
+Scénario & Taille $n$ & Motif $m$ & Occurrences & KMP (ms) & RK (ms) & RK\,/\,KMP \\
+\midrule
+aléatoire & 10\,000 & 50 & 1 & 0,403 & 0,544 & $\times$ 1,3 \\
+aléatoire & 100\,000 & 50 & 1 & 0,730 & 3,515 & $\times$ 4,8 \\
+aléatoire & 1\,000\,000 & 50 & 1 & 8,530 & 14,50 & $\times$ 1,7 \\
+pire cas & 10\,000 & 1\,000 & 9\,001 & 0,262 & 104,12 & $\times$ 397,1 \\
+pire cas & 50\,000 & 5\,000 & 45\,001 & 0,600 & 2\,695,5 & $\times$ 4492,5 \\
+pire cas & 100\,000 & 10\,000 & 90\,001 & 1,116 & 10\,346,2 & $\times$ 9267,5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{graphe_motif.png}
+\caption{KMP et Rabin--Karp pour la recherche d'un motif (échelle logarithmique)}
+\end{figure}
+
+\section{Interprétation et limites}
+\begin{itemize}
+\item \textbf{Levenshtein est lent sur les gros textes.} Quand la taille passe de 10\,000 à 20\,000 caractères, son temps est multiplié par 4,2 (on attendait 4) : c'est bien une croissance en $n\times m$. À 20\,000 caractères, il faut déjà environ 1,9~seconde.
+\item \textbf{Rabin--Karp est presque linéaire.} Son temps est multiplié par 2,3 (on attendait 2) et reste de quelques millisecondes (4,9~ms). Pour les petits textes, ses temps sont irréguliers à cause des coûts de démarrage de Java.
+\item \textbf{Les collisions sont très rares} : 0 fausse alerte sur les 18 mesures, comme le prévoit la théorie.
+\item \textbf{Rabin--Karp est le meilleur détecteur du corpus.} Il détecte 25 plagiats sur 30 (83,3~\%), contre 16 pour Levenshtein (53,3~\%) et 20 pour KMP sur les phrases (66,7~\%), sans aucun faux positif pour les trois. Il est aussi plus rapide que Levenshtein (0,12~ms par paire contre 2,19~ms).
+\item \textbf{Levenshtein est sensible à l'ordre des phrases.} Si on mélange les phrases, il compare position par position et ne voit plus la copie (similarité moyenne de 41,9~\%, 1 plagiat détecté sur 5), alors que Rabin--Karp retrouve les passages où qu'ils soient (100~\% de couverture). Sur des textes indépendants, la similarité reste autour de 28~\% : le seuil de 60~\% est sûr mais élevé.
+\item \textbf{Les synonymes sont à la limite.} Avec environ 37~\% de mots remplacés, KMP sur les phrases ne trouve plus rien (0\,/\,5, car chaque phrase est modifiée). Rabin--Karp trouve 5\,/\,5 mais avec une couverture moyenne de 25,4~\%, proche du seuil de 20~\% : ce résultat est fragile.
+\item \textbf{La reformulation lourde n'est détectée par personne} (0\,/\,5, couverture moyenne 6,1~\%) : des méthodes qui comparent les lettres ne comprennent pas le sens d'une phrase reformulée. C'est la principale limite.
+\item \textbf{Seuils et fenêtre.} Le score maximal d'un texte non plagié est de 29,2~\% pour Levenshtein et 0,0~\% pour Rabin--Karp ; un seuil Levenshtein juste au-dessus de 29,2~\% détecterait 27 plagiats sur 30 sans faux positif : le choix du seuil compte (courbes dans \code{results/graphe\_seuils.png}). Une fenêtre plus petite détecte davantage, mais le corpus est trop petit pour affirmer qu'elle resterait sans faux positif sur de vrais documents ; $k=20$ a été gardé car choisi avant l'évaluation.
+\item \textbf{KMP contre Rabin--Karp.} Dans le cas courant, les deux sont proches (à $n=$ 1\,000\,000 : KMP 8,5~ms, Rabin--Karp 14,5~ms). Dans le pire cas (texte \og aaaa\ldots a \fg{}), Rabin--Karp devient quadratique : de $n=$ 10\,000 à 100\,000, son temps passe de 104~ms à 10\,346~ms ($\times$99), alors que KMP reste à 1,1~ms. Ce cas est artificiel mais montre la garantie $O(n+m)$ de KMP.
+\item \textbf{Limites.} Mesures sur un seul ordinateur ; textes de benchmark artificiels ; corpus petit (55 paires, 5 sujets, textes originaux écrits avec l'aide de l'IA et plagiats fabriqués par script), donc les taux ne se généralisent pas tels quels à de vrais travaux d'étudiants ; pas de détection des paraphrases profondes ni des traductions. Le programme repère des ressemblances de texte ; il ne décide pas qu'il y a plagiat au sens juridique.
+\end{itemize}
+
+\section{Conclusion et recommandations}
+Le projet réalise une détection de plagiat complète avec trois algorithmes programmés à la main (Levenshtein, Rabin--Karp et KMP), vérifiés par 26 tests automatiques et comparés en temps de calcul et en taux de détection. Sur le corpus de test, Rabin--Karp détecte 83,3~\% des plagiats sans faux positif et en temps presque linéaire ; Levenshtein n'en détecte que 53,3~\% avec un coût quadratique, mais il donne une mesure globale de ressemblance.
+\begin{itemize}
+\item \textbf{Utiliser Rabin--Karp comme détecteur principal} (copies, copies partielles, phrases mélangées, copies avec ajouts), avec une fenêtre de quelques dizaines de caractères ($k=20$ ici) et un seuil de couverture d'environ 20~\%.
+\item \textbf{Utiliser Levenshtein en complément}, sur des textes courts ou des passages déjà repérés, pour chiffrer la ressemblance ; à éviter seul et sur des textes de plus de quelques dizaines de milliers de caractères.
+\item \textbf{Utiliser KMP} pour chercher exactement un motif ou une phrase connue, quand on veut une garantie $O(n+m)$ même dans le pire cas ; Rabin--Karp reste préférable pour comparer beaucoup de morceaux à la fois.
+\item \textbf{Pour aller plus loin} : double hash, comparaison par mots ou par phrases, suppression de la ponctuation et des mots vides, et méthodes qui comprennent le sens pour les paraphrases.
+\end{itemize}
+
+\section{Références}
+\begin{enumerate}
+\item T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest et C. Stein, \emph{Introduction to Algorithms}, MIT Press.
+\item V.~I. Levenshtein, \og Binary codes capable of correcting deletions, insertions and reversals \fg{}, \emph{Soviet Physics Doklady}, vol.~10, no~8, 1966.
+\item R.~A. Wagner et M.~J. Fischer, \og The String-to-String Correction Problem \fg{}, \emph{Journal of the ACM}, vol.~21, no~1, 1974.
+\item R.~M. Karp et M.~O. Rabin, \og Efficient randomized pattern-matching algorithms \fg{}, \emph{IBM Journal of Research and Development}, vol.~31, no~2, 1987.
+\item D.~E. Knuth, J.~H. Morris et V.~R. Pratt, \og Fast pattern matching in strings \fg{}, \emph{SIAM Journal on Computing}, vol.~6, no~2, 1977.
+\item R. Sedgewick et K. Wayne, \emph{Algorithms}, 4e éd., Addison-Wesley.
+\item Oracle, \emph{The Java Tutorials --- Creating a GUI with Swing}, \url{https://docs.oracle.com/javase/tutorial/uiswing/}.
+\end{enumerate}
+
+\section{Déclaration d'assistance par intelligence artificielle}
+Conformément aux consignes, je déclare avoir utilisé un outil d'intelligence artificielle (Claude, développé par Anthropic) pour m'assister dans ce projet : génération du code Java (algorithmes, interface, tests, benchmarks), des scripts de graphiques et de génération du corpus, rédaction des textes du corpus de test (originaux et textes indépendants), et brouillon de ce rapport, du README et de mes supports de soutenance. Les mesures et taux de détection présentés proviennent de l'exécution réelle des programmes \code{Benchmark}, \code{BenchmarkMotif} et \code{EvaluationCorpus} ; aucun résultat n'est inventé. Je me suis engagé à relire et comprendre l'ensemble du code, des preuves et des analyses afin de pouvoir les expliquer en soutenance, et à relancer les mesures sur ma propre machine. Je reste responsable du contenu remis.
+
+\vspace{0.6cm}
+Nom : Iheb Abbes \hfill Date : 20 décembre 2026 \hfill Signature : \rule{3.5cm}{0.4pt}
+
+\end{document}
