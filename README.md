@@ -1,185 +1,184 @@
-# Plagiarism Detection System
+# Java Plagiarism Detection System
 
-Application Java (Swing) de **détection de plagiat** entre deux textes, basée sur deux algorithmes programmés **à la main** :
+A desktop application for comparing two text documents and identifying potential plagiarism using **Levenshtein edit distance**, **Rabin–Karp**, and **Knuth–Morris–Pratt (KMP)** string-matching algorithms.
 
-1. **Distance d'édition (Levenshtein)** — programmation dynamique ;
-2. **Rabin-Karp** — hachage glissant (*rolling hash*) pour trouver les passages identiques ;
-3. **KMP** (bonus) — recherche de motif sans retour en arrière, comparée à Rabin-Karp.
+Developed as **Subject 3 – Plagiarism Detection** for the Advanced Algorithms course, academic year **2026–2027**.
 
-> Projet universitaire — **Sujet 3 : Détection de plagiat** — Cours *Algorithmique avancée* — Année 2026–2027.
+![Java](https://img.shields.io/badge/Java-11%2B-orange?logo=openjdk)
+![Interface](https://img.shields.io/badge/GUI-Java%20Swing-blue)
+![Algorithms](https://img.shields.io/badge/Algorithms-3-success)
+![Status](https://img.shields.io/badge/Project-Academic-informational)
 
-## Fonctionnalités
+## Overview
 
-- Deux zones de texte : **texte original** et **texte suspect** (saisie, copier-coller ou chargement d'un fichier `.txt`).
-- **Distance d'édition** et **pourcentage de similarité** (formule : `(1 − distance / max(n, m)) × 100`).
-- **Rabin-Karp** : liste des passages communs avec leurs **positions**, et **surlignage en jaune** dans les deux textes.
-- Part du texte suspect couverte par des passages copiés (« couverture »).
-- **Temps d'exécution** de chaque algorithme (mesuré avec `System.nanoTime()`).
-- Verdict simple : *Plagiat probable* / *Similarité suspecte* / *Peu de similarité*.
-- Bouton **Effacer / Réinitialiser**.
-- Programme de **benchmark** reproductible (export CSV) et script de **graphiques**.
-- **Corpus de plagiats volontaires** (`tests/corpus/`) avec vérité terrain, et programme d'**évaluation** du taux de détection / faux positifs.
-- **Bonus KMP** : implémentation, tests et comparaison avec Rabin-Karp (cas courant et pire cas).
+The application compares an original document with a suspected document. It calculates text similarity, finds shared passages, highlights matching content, and reports execution times. The repository also includes automated tests, a plagiarism evaluation corpus, benchmark tools, result datasets, charts, and project reports.
 
-## Technologies
+## Key Features
 
-- Java 11 ou plus (développé et testé avec OpenJDK 21), Swing (inclus dans le JDK) ;
-- Aucune bibliothèque externe pour les algorithmes ni pour l'interface ;
-- Python 3 + `matplotlib` **uniquement** pour tracer les graphiques (facultatif).
+- Compare an original text with a suspected text using direct input or `.txt` files.
+- Calculate **Levenshtein edit distance** and a normalized similarity percentage.
+- Detect common passages with **Rabin–Karp**, including their positions in both texts.
+- Highlight matching passages in the graphical interface.
+- Estimate the percentage of the suspected text covered by matching passages.
+- Display algorithm execution times measured with `System.nanoTime()`.
+- Produce a simple assessment: *Likely Plagiarism*, *Suspicious Similarity*, or *Low Similarity*.
+- Run automated algorithm tests and reproducible performance benchmarks.
+- Evaluate detection performance against a prepared corpus and export results to CSV.
+- Compare KMP and Rabin–Karp for pattern-searching tasks.
 
-## Prérequis
+## Screenshots
 
-- **JDK** (pas seulement le JRE) version 11 ou supérieure : vérifier avec `javac -version` ;
-- Visual Studio Code avec l'extension **Extension Pack for Java** (facultatif mais conseillé) ;
-- Python 3 et `pip install matplotlib` (facultatif, pour les graphiques).
+| Modified text | Unrelated text |
+|:---:|:---:|
+| ![Interface showing modified text](screenshots/interface_texte_modifie.png) | ![Interface showing unrelated text](screenshots/interface_sans_rapport.png) |
 
-## Installation
+## Algorithms
 
-1. Décompresser l'archive `PlagiarismDetector.zip`.
-2. Ouvrir le dossier `PlagiarismDetector` dans VS Code (*Fichier → Ouvrir le dossier*).
+### 1. Levenshtein Edit Distance
 
-## Compilation
+Computes the minimum number of **insertions, deletions, and substitutions** required to transform one string into another, using dynamic programming.
 
-Dans le terminal de VS Code, à la racine du projet :
+The normalized similarity is calculated as:
+
+```text
+Similarity = (1 - editDistance / max(lengthA, lengthB)) * 100
+```
+
+- Time complexity: **O(n × m)**
+- Space complexity: **O(min(n, m))** in the optimized implementation using two rows.
+
+### 2. Rabin–Karp
+
+Uses a rolling hash to locate matching text windows efficiently. When two hashes match, the actual characters are compared to avoid false matches caused by hash collisions. Consecutive matching windows are merged into common passages.
+
+- Average time complexity: **O(n + m)**
+- Worst-case time complexity: **O(n × m)**
+- Auxiliary space: **O(n)** for the original text's hash table.
+
+Hash parameters used in the implementation: base **256**, modulus **1,000,000,007**.
+
+### 3. Knuth–Morris–Pratt (KMP)
+
+Implements pattern searching using the prefix-function / failure information to avoid rechecking characters unnecessarily. KMP is included as an additional algorithm for tests, corpus evaluation, and comparison with Rabin–Karp. The graphical interface uses Levenshtein and Rabin–Karp.
+
+## Evaluation
+
+The project includes a prepared corpus containing **55 document pairs**:
+
+- 30 intentionally plagiarized pairs.
+- 25 non-plagiarized pairs.
+- Scenarios include exact copying, additions, partial copying, reordered sentences, synonym substitutions, heavy paraphrasing, and independent texts.
+
+Measured results from the included evaluation run:
+
+| Method and threshold | Plagiarism detected | False positives | Accuracy | Time per pair |
+|---|---:|---:|---:|---:|
+| Levenshtein (similarity ≥ 60%) | 16/30 (53.3%) | 0/25 | 74.5% | 2.72 ms |
+| Rabin–Karp (coverage ≥ 20%, k = 20) | 25/30 (83.3%) | 0/25 | 90.9% | 0.25 ms |
+| KMP sentence matching (coverage ≥ 20%) | 20/30 (66.7%) | 0/25 | 81.8% | 0.17 ms |
+
+**Interpretation:** on this prepared corpus, Rabin–Karp achieved the highest measured detection rate and accuracy among the three tested configurations. None of the methods detected heavy paraphrasing reliably. The corpus is limited in size and these measurements should not be interpreted as general performance guarantees for real-world documents.
+
+Additional CSV results and charts are available in `results/`.
+
+## Technology Stack
+
+- **Java 11+** (developed and tested with OpenJDK 21)
+- **Java Swing** for the desktop interface
+- **Python 3** and **Matplotlib** for optional chart generation
+- CSV files for benchmark and evaluation outputs
+- No external Java libraries are required for the algorithms or GUI.
+
+## Requirements
+
+- JDK 11 or later (`javac -version`)
+- Python 3 and Matplotlib (optional, only for generating charts)
+- VS Code with Extension Pack for Java (optional)
+
+## Getting Started
+
+Clone the repository:
 
 ```bash
-# Linux / macOS
+git clone https://github.com/iheb12-op/Java-Plagiarism-Detection.git
+cd Java-Plagiarism-Detection
+```
+
+### Compile
+
+**Linux / macOS**
+
+```bash
 mkdir -p out
 javac -encoding UTF-8 -d out src/*.java
 ```
 
-```bat
-:: Windows (cmd ou PowerShell)
-mkdir out
+**Windows PowerShell**
+
+```powershell
+New-Item -ItemType Directory -Force out
 javac -encoding UTF-8 -d out src\*.java
 ```
 
-## Exécution
+### Run the application
 
 ```bash
-java -cp out Main                 # lance l'application graphique
-java -cp out TestAlgorithmes      # lance les 26 tests automatiques
-java -cp out Benchmark            # temps selon la taille -> results/performance.csv
-java -cp out EvaluationCorpus     # taux de détection sur le corpus -> results/detection_*.csv
-java -cp out BenchmarkMotif       # KMP contre Rabin-Karp -> results/recherche_motif.csv
-python3 scripts/plot_results.py   # trace les graphiques dans results/
-python3 scripts/generer_corpus.py # (re)génère tests/corpus/ (déjà fourni)
+java -cp out Main
 ```
 
-> Il faut lancer les commandes **depuis la racine du projet** (le benchmark écrit dans `results/` et l'interface ouvre `tests/` par défaut).
+On Windows, you can also use the provided `run.bat`. On Linux / macOS, use `./run.sh`.
 
-## Structure du projet
+## Additional Commands
 
-```
-PlagiarismDetector/
-├── src/
-│   ├── Main.java            Point d'entrée (ouvre la fenêtre)
-│   ├── PlagiarismGUI.java   Interface graphique Swing (affichage uniquement)
-│   ├── EditDistance.java    Algorithme 1 : distance de Levenshtein
-│   ├── RabinKarp.java       Algorithme 2 : Rabin-Karp + passages communs
-│   ├── KMP.java             Bonus : algorithme de Knuth-Morris-Pratt
-│   ├── Passage.java         Un passage identique (positions, longueur, texte)
-│   ├── TextProcessor.java   Lecture de fichiers et normalisation des textes
-│   ├── Benchmark.java       Temps selon la taille des textes -> CSV
-│   ├── EvaluationCorpus.java Taux de détection sur le corpus -> CSV
-│   ├── BenchmarkMotif.java  KMP contre Rabin-Karp (recherche de motif)
-│   └── TestAlgorithmes.java 26 tests automatiques
-├── simple/                  Versions simples des algorithmes + démo + vérification
-├── tests/                   original.txt, copied.txt, modified.txt, unrelated.txt
-│   └── corpus/              Corpus de plagiats volontaires + verite_terrain.csv
-├── results/                 Mesures (.csv) et graphiques (.png)
-├── screenshots/             Captures de l'interface
-├── scripts/                 plot_results.py (graphiques), generer_corpus.py (corpus)
-├── docs/                    Rapport (source LaTeX + PDF)
-├── README.md
-└── .gitignore
-```
+Run these commands from the repository root:
 
-## Exemple d'utilisation
-
-1. Lancer `java -cp out Main`.
-2. Cliquer sur **Charger un fichier TXT…** sous « Texte original » et choisir `tests/original.txt`.
-3. Charger `tests/modified.txt` sous « Texte suspect ».
-4. Cliquer sur **Comparer les documents**.
-5. Lire les résultats : distance d'édition, similarité, passages communs surlignés, temps d'exécution.
-
-Résultats obtenus avec `original.txt` / `modified.txt` (fenêtre = 20) : distance d'édition 238, similarité 77,05 %, 13 passages communs couvrant 72,54 % du texte suspect, verdict « Plagiat probable ». Les temps varient d'une machine à l'autre.
-
-## Description des algorithmes
-
-### Distance d'édition (Levenshtein)
-
-Nombre minimal d'insertions, suppressions et substitutions pour transformer un texte A (longueur n) en un texte B (longueur m). On remplit un tableau `D[i][j]` :
-
-- `D[i][0] = i` et `D[0][j] = j` ;
-- si `A[i] = B[j]` : `D[i][j] = D[i-1][j-1]` ;
-- sinon : `D[i][j] = 1 + min(D[i-1][j-1], D[i-1][j], D[i][j-1])`.
-
-**Complexité** : temps `O(n·m)` ; espace `O(min(n, m))` (deux lignes seulement ; la version avec tableau complet est en `O(n·m)`).
-
-### Rabin-Karp
-
-Au lieu de comparer des fenêtres de *k* caractères lettre par lettre, on compare leurs **hash**. Le hash glisse d'une fenêtre à la suivante en `O(1)` :
-
-`H_nouveau = ((H − c_sortant × B^(k−1)) × B + c_entrant) mod M` (avec `B = 256`, `M = 1 000 000 007`).
-
-Si deux hash sont égaux, on **vérifie les caractères réels** pour éliminer les collisions. Les fenêtres identiques consécutives sont fusionnées en un passage.
-
-**Complexité** : temps moyen `O(n + m)`, pire cas `O(n·m)` (beaucoup de collisions) ; espace `O(n)` pour la table des hash de l'original.
-
-## Choix de conception
-
-- Les textes sont mis en minuscules et les espaces uniformisés. Pour Rabin-Karp, la longueur du texte est conservée, donc les positions affichées correspondent exactement au texte à l'écran.
-- Pour la distance d'édition, les espaces multiples sont compactés (la mise en page ne compte pas).
-- Seuils du verdict : « Plagiat probable » si couverture ≥ 60 % ou similarité ≥ 85 % ; « Similarité suspecte » si couverture ≥ 20 % ou similarité ≥ 60 %. Ces seuils sont des choix pédagogiques, pas une vérité scientifique.
-- **KMP** (bonus) est utilisé dans l'évaluation (détecteur « phrases » et comparaison de recherche de motif) ; l'interface graphique utilise Levenshtein et Rabin-Karp.
-
-## Version simplifiée du code (pour comprendre et expliquer)
-
-Le dossier `simple/` contient des versions **courtes et très commentées** des algorithmes, sans optimisation, pour apprendre et pour la soutenance :
-
-| Fichier | Contenu |
+| Command | Purpose |
 |---|---|
-| `LevenshteinSimple.java` | distance d'édition avec le tableau complet, `afficherTableau` pour la démonstration |
-| `RabinKarpSimple.java` | `rechercher` (Rabin-Karp classique) et `passagesCommuns` (détection de plagiat simple) |
-| `DemoSimple.java` | démonstration : tableau kitten/sitting, similarité, Rabin-Karp, KMP |
-| `VerifierSimple.java` | vérifie sur 300 cas aléatoires que le code simple donne les mêmes résultats que le code complet |
+| `java -cp out TestAlgorithmes` | Run the 26 automated algorithm tests |
+| `java -cp out Benchmark` | Benchmark execution time by input size; exports CSV files to `results/` |
+| `java -cp out EvaluationCorpus` | Evaluate detection performance on the test corpus |
+| `java -cp out BenchmarkMotif` | Compare KMP and Rabin–Karp pattern searching |
+| `python scripts/plot_results.py` | Generate charts from the CSV results |
+| `python scripts/generer_corpus.py` | Regenerate the prepared test corpus |
 
-KMP (`src/KMP.java`) est déjà court et sert tel quel. Le code complet de `src/` (version à 2 lignes, table de hash, fusion par diagonales) sert aux expériences, car il est plus rapide.
+To compile the simplified educational examples as well:
 
 ```bash
-mkdir -p out
 javac -encoding UTF-8 -d out src/*.java simple/*.java
 java -cp out DemoSimple
 java -cp out VerifierSimple
 ```
 
-> Sous Windows, si les accents s'affichent mal dans le terminal : `chcp 65001` puis `java -Dfile.encoding=UTF-8 -cp out DemoSimple`.
+## Repository Structure
 
-## Corpus de test et résultats de détection
+```text
+.
+├── src/          # Main Java application, algorithms, tests and benchmarks
+├── simple/       # Short educational implementations and demonstrations
+├── tests/        # Test documents and plagiarism evaluation corpus
+├── results/      # CSV measurements and generated charts
+├── screenshots/  # Application screenshots
+├── scripts/      # Python corpus-generation and plotting scripts
+├── docs/         # LaTeX source and supplementary report
+├── Rapport_ABBES_Iheb_Sujet3.pdf
+├── run.bat
+├── run.sh
+└── README.md
+```
 
-Le dossier `tests/corpus/` contient 5 textes originaux, 5 textes indépendants sur les mêmes sujets et 30 plagiats volontaires fabriqués par `scripts/generer_corpus.py` (copie exacte, copie + ajouts, copie partielle, phrases réordonnées, synonymes ≈ 37 % des mots, reformulation lourde), soit **55 paires** (30 plagiats, 25 non plagiés) décrites dans `verite_terrain.csv`. Résultats mesurés par `EvaluationCorpus` :
+## Design Notes and Limitations
 
-| Méthode (seuil) | Plagiats détectés | Faux positifs | Exactitude | Temps / paire |
-|---|---|---|---|---|
-| Levenshtein (similarité ≥ 60 %) | 16/30 (53.3 %) | 0/25 | 74.5 % | 2.72 ms |
-| Rabin-Karp (couverture ≥ 20 %, k = 20) | 25/30 (83.3 %) | 0/25 | 90.9 % | 0.25 ms |
-| KMP sur les phrases (couverture ≥ 20 %) | 20/30 (66.7 %) | 0/25 | 81.8 % | 0.17 ms |
+- Text normalization converts text to lowercase and standardizes whitespace. Rabin–Karp preserves text length so highlighted positions remain aligned with the displayed text.
+- The Levenshtein comparison compacts repeated spaces so formatting differences do not dominate the score.
+- The interface uses pedagogical decision thresholds: *Likely Plagiarism* when coverage is at least 60% or similarity at least 85%; *Suspicious Similarity* when coverage is at least 20% or similarity at least 60%. These thresholds are configurable design choices, not proof of plagiarism.
+- The current approach is primarily character-based. It does not reliably identify full semantic paraphrases or translated content.
+- Levenshtein's O(n × m) time complexity can become expensive for very large documents.
+- Comparison currently runs on the GUI thread, so the interface may briefly become unresponsive with very large inputs.
 
-Aucune méthode ne détecte la reformulation lourde ; Levenshtein est sensible à l'ordre des phrases. Le détail par type, l'influence de la fenêtre *k* et du seuil sont dans `results/detection_*.csv` et dans le rapport. Le corpus est petit : ces taux comparent les méthodes mais ne se généralisent pas tels quels à de vrais travaux.
+## Project Report
 
-## Limites connues
+The repository includes the main PDF report at the root and supplementary LaTeX/PDF documentation in `docs/`.
 
-- La comparaison est **littérale** (caractères) : elle ne détecte pas une reformulation complète ni une traduction.
-- La distance d'édition en `O(n·m)` devient lente au-delà d'environ 50 000 caractères par texte.
-- Le calcul se fait dans le thread graphique : l'interface se fige brièvement sur de très gros textes.
+## AI Assistance
 
-## Captures d'écran
-
-| Texte modifié | Texte sans rapport |
-|---|---|
-| ![Texte modifié](screenshots/interface_texte_modifie.png) | ![Texte sans rapport](screenshots/interface_sans_rapport.png) |
-
-## Déclaration d'assistance IA
-
-Ce projet a été réalisé avec l'assistance d'un outil d'intelligence artificielle (Claude, Anthropic) pour la génération du code, du corpus de test, de la documentation et des supports. Voir la déclaration complète dans le rapport.
+This project was developed with assistance from **Claude (Anthropic)** for code generation, test-corpus generation, documentation, and supporting materials. The full declaration is included in the project report.
